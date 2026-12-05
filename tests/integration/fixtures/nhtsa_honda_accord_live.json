@@ -1,0 +1,26 @@
+{
+ "Count": 1,
+ "Message": "Results returned successfully. NOTE: Any missing decoded values should be interpreted as NHTSA does not have data on the specific variable. Missing value should NOT be interpreted as an indication that a feature or technology is unavailable for a vehicle.",
+ "SearchCriteria": "VIN(s): 1HGCM82633A004352",
+ "Results": [
+  {
+   "Make": "HONDA",
+   "Manufacturer": "AMERICAN HONDA MOTOR CO., INC.",
+   "Model": "Accord",
+   "ModelYear": "2003",
+   "Trim": "EX-V6",
+   "Series": "",
+   "BodyClass": "Coupe",
+   "DriveType": "",
+   "FuelTypePrimary": "Gasoline",
+   "FuelTypeSecondary": "",
+   "ElectrificationLevel": "",
+   "EngineModel": "J30A4",
+   "EngineCylinders": "6",
+   "DisplacementL": "2.998832712",
+   "VehicleType": "PASSENGER CAR",
+   "ErrorCode": "0",
+   "ErrorText": "0 - VIN decoded clean. Check Digit (9th position) is correct"
+  }
+ ]
+}

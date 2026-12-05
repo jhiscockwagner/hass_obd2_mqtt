@@ -1,0 +1,47 @@
+# Compile-check variant: proves the hardware abstraction layer by driving the same `obd2`
+# component through an ordinary ESPHome `canbus` platform (esp32_can on an ESP32-S3) instead of the
+# on-chip TWAI backend used on the ESP32-C5.  The bit rate is fixed at compile time in this mode.
+# NOT a supported hardware target: pins are arbitrary placeholders.
+
+substitutions:
+  name: obd2-s3-canbus
+
+esphome:
+  name: ${name}
+
+esp32:
+  variant: esp32s3
+  framework:
+    type: esp-idf
+
+external_components:
+  - source:
+      type: local
+      path: ../../components
+    components: [obd2]
+
+logger:
+wifi:
+  ssid: "x"
+  password: "12345678"
+web_server_base:
+mqtt:
+  id: mqtt_client
+  broker: "0.0.0.0"
+  enable_on_boot: false
+  discovery: false
+  log_topic: null
+  topic_prefix: null
+
+canbus:
+  - platform: esp32_can
+    id: can_bus
+    rx_pin: GPIO4
+    tx_pin: GPIO5
+    can_id: 0x7E0
+    bit_rate: 500KBPS
+
+obd2:
+  id: obd
+  canbus_id: can_bus
+  mqtt_id: mqtt_client

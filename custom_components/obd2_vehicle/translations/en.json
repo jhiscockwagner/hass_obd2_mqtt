@@ -1,0 +1,212 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Connect to the OBD2 interface",
+        "description": "Enter the address of the ESPHome OBD2 interface (the device must already be flashed with the OBD2 firmware and online).",
+        "data": {
+          "host": "Host or IP address",
+          "port": "Port",
+          "username": "Username (only if enabled on the device)",
+          "password": "Password"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "Discovered OBD2 interface",
+        "description": "Found an OBD2 interface at {host}. Continue to identify the vehicle.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        }
+      },
+      "vin": {
+        "title": "Vehicle identification number",
+        "description": "VIN reported by the device: {device_vin}. Edit it if it is missing or wrong. North American VINs must pass the check-digit test.",
+        "data": {
+          "vin": "VIN",
+          "accept_check_digit": "Use this VIN even though its check digit does not match",
+          "reread": "Ask the device to read the VIN from the vehicle again, then show this page again"
+        }
+      },
+      "vehicle": {
+        "title": "Confirm your vehicle",
+        "description": "VIN {vin} was decoded by the NHTSA vPIC service:\n{decoded}\n\n**Things to check:**\n{notes}\n\nCorrect any field that is wrong or missing. Your confirmed answers (not the raw decode) decide which signal definitions are used. Be careful to pick the right powertrain: hybrid, plug-in hybrid and electric variants have different signals.",
+        "data": {
+          "make": "Make",
+          "model": "Model",
+          "year": "Model year",
+          "powertrain": "Powertrain",
+          "variant": "Trim / variant (free text)"
+        }
+      },
+      "source": {
+        "title": "Choose the signal database",
+        "description": "Candidates from the OBDb for {vehicle}:\n\n{explanation}\n\nSelections other than an exact or high-confidence match require you to acknowledge that some signals may be missing or wrong for your vehicle.",
+        "data": {
+          "source": "OBDb repository",
+          "acknowledge_uncertain": "I understand this match is not confirmed for my exact vehicle"
+        }
+      },
+      "source_manual": {
+        "title": "Another repository",
+        "description": "All OBDb repositories for this make. Nothing guarantees they apply to your vehicle.",
+        "data": {
+          "repo": "Repository",
+          "acknowledge_uncertain": "I understand this match is not confirmed for my exact vehicle"
+        }
+      },
+      "pids": {
+        "title": "Choose signals",
+        "description": "{total} signals from {repo} can be used on the device ({dropped}). The device holds at most {limit}. Choose the groups to send; you can enable or disable individual signals later on the device's own web page.",
+        "data": {
+          "selected_groups": "Signal groups"
+        }
+      },
+      "deliver": {
+        "title": "Sending configuration to the device",
+        "description": "The device could not accept the configuration. Its previous configuration was kept.\n\n{error}",
+        "data": {
+          "action": "What now?"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate",
+        "description": "The OBD2 interface rejected the stored credentials.",
+        "data": {
+          "username": "Username",
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach the device.",
+      "invalid_auth": "The device requires valid credentials.",
+      "incompatible_device": "The device firmware speaks a different API/schema version.",
+      "invalid_vin": "That is not a valid VIN (17 characters, no I, O or Q).",
+      "vin_check_digit": "The check digit does not match. Re-check the VIN, or tick the override box if you are sure.",
+      "vehicle_incomplete": "Make and model are required.",
+      "invalid_year": "Enter a model year between 1980 and 2100.",
+      "acknowledge_required": "This match is not confirmed: tick the acknowledgement box to continue.",
+      "unknown_source": "Pick one of the listed repositories.",
+      "nothing_selected": "Select at least one group.",
+      "too_many_pids": "More signals selected than the device can hold. Deselect some groups.",
+      "delivery_failed": "Delivery to the device failed."
+    },
+    "abort": {
+      "already_configured": "This device is already configured.",
+      "cannot_connect": "Could not reach the device.",
+      "incompatible_device": "The device firmware speaks a different API/schema version.",
+      "invalid_auth": "The device requires valid credentials.",
+      "obdb_unavailable": "The OBDb signal database could not be reached and nothing is cached.",
+      "obdb_rate_limited": "GitHub's rate limit was reached while reading the OBDb. Try again later.",
+      "no_repos_for_make": "OBDb has no repository for this make.",
+      "no_signals": "No usable signals were found for this vehicle and year.",
+      "reauth_successful": "Re-authentication was successful."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "OBD2 Vehicle options",
+        "menu_options": {
+          "resend": "Re-send the signal configuration to the device",
+          "change_vehicle": "Change vehicle or signals",
+          "refresh_database": "Refresh the OBDb cache"
+        }
+      },
+      "resend": {
+        "title": "Re-send configuration",
+        "description": "Sends the stored signal definitions again. The device keeps the enable/disable choices made on its own web page unless you reset them.\n\n{error}",
+        "data": {
+          "reset_selection": "Reset the device's selection to the defaults"
+        }
+      },
+      "refresh_database": {
+        "title": "Refresh OBDb cache",
+        "description": "Forget cached OBDb files so the next lookup downloads fresh data."
+      },
+      "vin": {
+        "title": "Vehicle identification number",
+        "description": "VIN reported by the device: {device_vin}.",
+        "data": {
+          "vin": "VIN",
+          "accept_check_digit": "Use this VIN even though its check digit does not match",
+          "reread": "Ask the device to read the VIN from the vehicle again"
+        }
+      },
+      "vehicle": {
+        "title": "Confirm your vehicle",
+        "description": "VIN {vin} was decoded by the NHTSA vPIC service:\n{decoded}\n\n**Things to check:**\n{notes}",
+        "data": {
+          "make": "Make",
+          "model": "Model",
+          "year": "Model year",
+          "powertrain": "Powertrain",
+          "variant": "Trim / variant (free text)"
+        }
+      },
+      "source": {
+        "title": "Choose the signal database",
+        "description": "Candidates from the OBDb for {vehicle}:\n\n{explanation}",
+        "data": {
+          "source": "OBDb repository",
+          "acknowledge_uncertain": "I understand this match is not confirmed for my exact vehicle"
+        }
+      },
+      "source_manual": {
+        "title": "Another repository",
+        "data": {
+          "repo": "Repository",
+          "acknowledge_uncertain": "I understand this match is not confirmed for my exact vehicle"
+        }
+      },
+      "pids": {
+        "title": "Choose signals",
+        "description": "{total} signals from {repo} can be used on the device ({dropped}). The device holds at most {limit}.",
+        "data": {
+          "selected_groups": "Signal groups"
+        }
+      },
+      "deliver": {
+        "title": "Sending configuration to the device",
+        "description": "The device could not accept the configuration. Its previous configuration was kept.\n\n{error}",
+        "data": {
+          "action": "What now?"
+        }
+      }
+    },
+    "error": {
+      "invalid_vin": "That is not a valid VIN (17 characters, no I, O or Q).",
+      "vin_check_digit": "The check digit does not match.",
+      "vehicle_incomplete": "Make and model are required.",
+      "invalid_year": "Enter a model year between 1980 and 2100.",
+      "acknowledge_required": "This match is not confirmed: tick the acknowledgement box to continue.",
+      "unknown_source": "Pick one of the listed repositories.",
+      "nothing_selected": "Select at least one group.",
+      "too_many_pids": "More signals selected than the device can hold.",
+      "delivery_failed": "Delivery to the device failed.",
+      "cannot_connect": "Could not reach the device."
+    },
+    "abort": {
+      "obdb_unavailable": "The OBDb signal database could not be reached and nothing is cached.",
+      "obdb_rate_limited": "GitHub's rate limit was reached. Try again later.",
+      "no_repos_for_make": "OBDb has no repository for this make.",
+      "no_signals": "No usable signals were found for this vehicle and year."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "vin": {"name": "VIN"},
+      "firmware": {"name": "Firmware version"},
+      "configured_pids": {"name": "Configured PIDs"},
+      "active_pids": {"name": "Active PIDs"},
+      "mqtt_last_publish": {"name": "Last MQTT publication"}
+    },
+    "binary_sensor": {
+      "device_online": {"name": "Interface online"},
+      "obd_connected": {"name": "Vehicle connected"},
+      "mqtt_connected": {"name": "MQTT connected"}
+    }
+  }
+}

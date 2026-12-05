@@ -1,0 +1,160 @@
+# ESPHome configuration for the OBD-II interface firmware.
+#
+# This is the ONE static image for every vehicle: it contains no vehicle-specific data.  PID
+# definitions are delivered at run time (Home Assistant integration, or the REST API / web UI) and
+# stored in NVS.  Install it like any other ESPHome device (ESPHome Builder -> Install).
+#
+# Copy secrets.yaml.example to secrets.yaml and fill it in.
+
+substitutions:
+  name: obd2-interface
+  friendly_name: OBD2 Interface
+
+packages:
+  # Pin map for the board.  Replace with your own board package for other hardware.
+  board: !include boards/weact_esp32c5_canfd.yaml
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: "2026.11.0"
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [obd2]
+
+logger:
+  level: INFO
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "${name}"
+    password: !secret ap_password
+
+# Advertise the REST API so the Home Assistant integration (and humans) can discover the device.
+mdns:
+  services:
+    - service: _obd2
+      protocol: _tcp
+      port: 80
+      txt:
+        api_version: "1"
+        schema_version: "1"
+        path: /api/v1
+
+web_server_base:
+
+# Wi-Fi fallback: if the configured network is unreachable the device opens its own AP and the
+# captive portal lets you enter new credentials (the OBD2 web UI is served from the same port).
+captive_portal:
+
+time:
+  - platform: sntp
+    id: sntp_time
+
+# ESPHome's own MQTT client is used for telemetry, but it stays DISABLED until the broker is
+# configured at run time (web UI / REST).  The placeholder broker below is never contacted.
+mqtt:
+  id: mqtt_client
+  broker: "0.0.0.0"
+  enable_on_boot: false
+  discovery: false
+  log_topic: null
+  topic_prefix: null
+
+obd2:
+  id: obd
+  board: ${board_name}
+  can_tx_pin: ${can_tx_pin}
+  can_rx_pin: ${can_rx_pin}
+  bitrate: auto               # or 500000 / 250000 to disable detection
+  candidate_bitrates: [500000, 250000]
+  mqtt_id: mqtt_client
+  time_id: sntp_time
+  # Optional HTTP basic auth for the REST API and web UI:
+  # auth:
+  #   username: obd2
+  #   password: !secret web_password
+
+# --- Native ESPHome entities (native API -> Home Assistant "ESPHome" integration) -------------------
+text_sensor:
+  - platform: template
+    name: "VIN"
+    id: vin_text
+    icon: mdi:identifier
+    entity_category: diagnostic
+    update_interval: 10s
+    lambda: |-
+      return id(obd).vin();
+  - platform: template
+    name: "Vehicle"
+    id: vehicle_text
+    icon: mdi:car
+    entity_category: diagnostic
+    update_interval: 30s
+    lambda: |-
+      return id(obd).vehicle_text();
+  - platform: template
+    name: "OBD status"
+    id: obd_status_text
+    icon: mdi:car-connected
+    entity_category: diagnostic
+    update_interval: 5s
+    lambda: |-
+      return id(obd).can_state_text();
+  - platform: template
+    name: "MQTT status"
+    entity_category: diagnostic
+    update_interval: 10s
+    lambda: |-
+      return id(obd).mqtt_state_text();
+  - platform: template
+    name: "OBD firmware"
+    entity_category: diagnostic
+    update_interval: never
+    lambda: |-
+      return id(obd).fw_version();
+
+binary_sensor:
+  - platform: template
+    name: "OBD connected"
+    device_class: connectivity
+    entity_category: diagnostic
+    lambda: |-
+      return id(obd).obd_connected();
+
+sensor:
+  - platform: template
+    name: "Configured PIDs"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: |-
+      return id(obd).configured_pid_count();
+  - platform: template
+    name: "Active PIDs"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: |-
+      return id(obd).enabled_pid_count();
+  - platform: wifi_signal
+    name: "Wi-Fi signal"
+    update_interval: 60s
+    entity_category: diagnostic
+
+button:
+  - platform: restart
+    name: "Restart"

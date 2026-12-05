@@ -1,0 +1,14 @@
+{
+  "domain": "obd2_vehicle",
+  "name": "OBD2 Vehicle",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/OWNER/hass_obd2_mqtt#readme",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/OWNER/hass_obd2_mqtt/issues",
+  "requirements": [],
+  "version": "1.0.0",
+  "zeroconf": ["_obd2._tcp.local."]
+}

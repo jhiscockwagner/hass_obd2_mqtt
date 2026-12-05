@@ -1,0 +1,64 @@
+# Board package: WeAct Studio "CANFD Dev Board V1" (ESP32-C5-WROOM-1) with OBD-II connector.
+#
+# Source of every value below: the vendor README (WeActStudio.CANFDDevBoardV1_ESP32C5/README.md)
+# and schematic PDF.  Nothing was verified on physical hardware - see docs/hardware.md for the
+# list of items that MUST be confirmed before connecting the board to a vehicle.
+#
+# To support another board, copy this file and change only the substitutions / pin blocks:
+# the `obd2:` component itself has no board knowledge.
+#
+# TODO(verify): the SIT1051ATK/3 transceiver has an STB (standby) pin.  Whether it is tied low on
+# the PCB or driven by an ESP32 GPIO could not be confirmed from the schematic text, so NO pin is
+# assumed here.  If the schematic shows it wired to a GPIO, add to your own copy of this package:
+#
+#   output:
+#     - platform: gpio
+#       id: can_standby_out
+#       pin: GPIOxx
+#   esphome:
+#     on_boot:
+#       priority: 800
+#       then:
+#         - output.turn_off: can_standby_out   # STB low = normal (high-speed) mode
+
+substitutions:
+  board_name: weact_esp32c5_canfd
+  can_tx_pin: GPIO23        # README: CAN TX = GPIO23
+  can_rx_pin: GPIO24        # README: CAN RX = GPIO24
+  vin_adc_pin: GPIO1        # README: VIN sense; divider 51k / 510k / 51k -> Vin = mV * (612/51)
+  vin_divider_ratio: "12.0" # 612 / 51
+  led_pin: GPIO27           # README: WS2812 data (not used by the firmware yet)
+  key_pin: GPIO28           # README: user key
+
+esp32:
+  variant: esp32c5
+  framework:
+    type: esp-idf
+  # Flash size is not stated in the board documentation; ESPHome's default layout is used.
+  # Set `flash_size:` here once the module variant is confirmed.
+
+binary_sensor:
+  - platform: gpio
+    name: "Key"
+    id: user_key
+    internal: true
+    pin:
+      number: ${key_pin}
+      mode: INPUT_PULLUP
+      inverted: true
+
+sensor:
+  # Vehicle supply voltage via the on-board divider (OBD pin 16 -> TVS -> divider -> GPIO1).
+  - platform: adc
+    id: vehicle_supply_voltage
+    name: "Vehicle supply voltage"
+    pin: ${vin_adc_pin}
+    attenuation: 12db
+    update_interval: 30s
+    unit_of_measurement: V
+    accuracy_decimals: 2
+    device_class: voltage
+    state_class: measurement
+    entity_category: diagnostic
+    filters:
+      - multiply: ${vin_divider_ratio}

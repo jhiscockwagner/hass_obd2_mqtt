@@ -1,0 +1,17 @@
+.venv/
+.venv-ha/
+.venv-tools/
+.build-scratch/*/.esphome/
+.esphome/
+firmware/esphome/secrets.yaml
+firmware/esphome/**/.esphome/
+tests/firmware/test_core
+tests/firmware/test_device_model
+tests/firmware/device_sim
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.pyc
+nimbalyst-local/
+.build-scratch/

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OBD2 device</title>
+<style>
+:root{--bg:#10151c;--panel:#18202b;--line:#2a3544;--fg:#e6edf3;--mute:#8b98a8;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--acc:#58a6ff}
+@media (prefers-color-scheme:light){:root{--bg:#f6f8fa;--panel:#fff;--line:#d0d7de;--fg:#1f2328;--mute:#59636e;--acc:#0969da}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+header{display:flex;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:16px;margin:0}header .sp{flex:1}
+nav button{background:none;border:0;color:var(--mute);padding:8px 12px;cursor:pointer;font:inherit;border-bottom:2px solid transparent}
+nav button.on{color:var(--fg);border-color:var(--acc)}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:14px}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:3px 10px}.kv div:nth-child(odd){color:var(--mute)}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;border:1px solid var(--line)}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.mute{color:var(--mute)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500;font-size:12px}tr.off td{opacity:.55}
+input,select,button.b{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
+button.b{cursor:pointer}button.b.p{background:var(--acc);border-color:var(--acc);color:#fff}
+label{display:block;margin:8px 0 2px;color:var(--mute);font-size:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#toast{position:fixed;bottom:14px;right:14px;background:var(--panel);border:1px solid var(--line);padding:8px 12px;border-radius:6px;display:none;max-width:420px}
+pre{margin:0;white-space:pre-wrap;font:12px/1.4 ui-monospace,monospace}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<header>
+  <h1>OBD2 interface <span id="dev" class="mute"></span></h1>
+  <span id="hdrstate"></span><span class="sp"></span>
+  <nav id="nav">
+    <button data-t="status" class="on">Status</button><button data-t="pids">PIDs</button>
+    <button data-t="mqtt">MQTT</button><button data-t="diag">Diagnostics</button>
+  </nav>
+</header>
+<main>
+<section id="t-status">
+  <div class="grid">
+    <div class="card"><h2>Device</h2><div class="kv" id="k-dev"></div></div>
+    <div class="card"><h2>OBD-II connection</h2><div class="kv" id="k-obd"></div></div>
+    <div class="card"><h2>Vehicle</h2><div class="kv" id="k-veh"></div></div>
+    <div class="card"><h2>MQTT</h2><div class="kv" id="k-mqtt"></div></div>
+  </div>
+</section>
+<section id="t-pids" hidden>
+  <div class="card">
+    <div class="row">
+      <input id="flt" placeholder="Filter PIDs..." style="flex:1;min-width:160px">
+      <button class="b" id="selall">Enable shown</button><button class="b" id="selnone">Disable shown</button>
+      <span class="mute" id="pidsum"></span>
+    </div>
+    <p class="mute" style="margin:8px 0 0">Enabled PIDs are polled and published. The selection is stored on this device; Home Assistant never overrides it.</p>
+  </div>
+  <div class="card" style="padding:0;overflow:auto"><table id="pidtbl"><thead><tr>
+    <th></th><th>Name</th><th>Value</th><th>Request</th><th>Every</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+</section>
+<section id="t-mqtt" hidden>
+  <div class="card"><h2>Broker</h2>
+    <div class="row"><label><input type="checkbox" id="m-en"> Publish to MQTT</label></div>
+    <div class="grid">
+      <div><label>Host</label><input id="m-host" style="width:100%"></div>
+      <div><label>Port</label><input id="m-port" type="number" style="width:100%"></div>
+      <div><label>Username</label><input id="m-user" style="width:100%" autocomplete="off"></div>
+      <div><label>Password <span class="mute" id="m-pwnote"></span></label><input id="m-pw" type="password" style="width:100%" autocomplete="new-password" placeholder="(unchanged)"></div>
+      <div><label>Topic prefix</label><input id="m-prefix" style="width:100%"></div>
+      <div><label>Publish interval (s)</label><input id="m-int" type="number" min="1" max="3600" style="width:100%"></div>
+    </div>
+    <div class="row" style="margin-top:8px"><label><input type="checkbox" id="m-ret"> Retain telemetry messages</label></div>
+    <div class="row" style="margin-top:10px"><button class="b p" id="m-save">Save</button><span id="m-state" class="mute"></span></div>
+  </div>
+  <div class="card"><h2>Topics</h2><pre id="m-topics"></pre></div>
+</section>
+<section id="t-diag" hidden>
+  <div class="grid">
+    <div class="card"><h2>System</h2><div class="kv" id="d-sys"></div></div>
+    <div class="card"><h2>CAN controller</h2><div class="kv" id="d-can"></div></div>
+    <div class="card"><h2>Configuration storage</h2><div class="kv" id="d-store"></div></div>
+  </div>
+  <div class="card"><h2>Recent events &amp; communication errors</h2><pre id="d-events"></pre></div>
+</section>
+</main>
+<div id="toast"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const api=async(path,body)=>{
+  const o=body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)};
+  const r=await fetch("/api/v1"+path,o);let j;try{j=await r.json()}catch(e){j={ok:false,error:{message:"bad response"}}}
+  if(!r.ok||j.ok===false){const e=new Error((j.error&&j.error.message)||r.statusText);e.detail=j;throw e}return j};
+function toast(m,bad){const t=$("#toast");t.textContent=m;t.style.borderColor=bad?"var(--bad)":"var(--ok)";t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",4000)}
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const kv=(el,rows)=>{$(el).innerHTML=rows.map(([k,v])=>`<div>${esc(k)}</div><div>${v}</div>`).join("")};
+const dur=ms=>ms==null?"-":ms<1500?ms+" ms":ms<90000?(ms/1000).toFixed(1)+" s":Math.round(ms/60000)+" min";
+const pill=(t,c)=>`<span class="pill ${c}">${esc(t)}</span>`;
+let tab="status",pids=[],editingMqtt=false,filter="";
+document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{
+  tab=b.dataset.t;document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x===b));
+  for(const s of ["status","pids","mqtt","diag"])$("#t-"+s).hidden=s!==tab;refresh(true)});
+
+async function refreshStatus(){
+  const [s,v]=await Promise.all([api("/status"),api("/vehicle")]);
+  $("#dev").textContent=s.device_id+" - fw "+s.fw_version;
+  $("#hdrstate").innerHTML=pill(s.obd.connected?"vehicle connected":"no vehicle",s.obd.connected?"ok":"warn")+" "+pill(s.mqtt.enabled?(s.mqtt.connected?"MQTT up":"MQTT down"):"MQTT off",s.mqtt.enabled?(s.mqtt.connected?"ok":"bad"):"mute");
+  kv("#k-dev",[["Uptime",dur(s.uptime_s*1000)],["Wi-Fi",esc(s.wifi.ssid)+" "+s.wifi.rssi+" dBm"],["Config hash",esc(s.config_hash)],["PIDs",s.pids.enabled+" enabled / "+s.pids.configured+" configured"],["Request groups",s.pids.request_groups]]);
+  kv("#k-obd",[["Status",s.obd.connected?pill("connected","ok"):pill("not connected","warn")],["CAN controller",esc(s.can.state)],["Bit rate",s.can.bitrate?s.can.bitrate/1000+" kbit/s":"-"],["Addressing",esc(s.obd.addressing)],["Last response",dur(s.obd.last_response_age_ms)],["Frames rx / tx",s.can.frames_rx+" / "+s.can.frames_tx]]);
+  const c=v.configured;
+  kv("#k-veh",[["VIN",esc(v.vin||"-")+(v.vin&&!v.vin_from_vehicle?' <span class="mute">(from config)</span>':"")],["Vehicle",esc([c.year,c.make,c.model].filter(Boolean).join(" ")||"-")],["Variant",esc(c.variant||"-")],["PID source",esc(c.source||"-")],["Match",esc(c.match||"-")],["Responding ECUs",esc(v.responders.join(", ")||"-")]]);
+  kv("#k-mqtt",[["Enabled",s.mqtt.enabled?"yes":"no"],["Connection",s.mqtt.connected?pill("connected","ok"):pill("disconnected",s.mqtt.enabled?"bad":"mute")],["Published",s.mqtt.publish_count+" ("+s.mqtt.publish_failures+" failed)"],["Last publication",s.mqtt.last_publish_age_ms==null?"never":dur(s.mqtt.last_publish_age_ms)+" ago"],["Last topic",esc(s.mqtt.last_topic||"-")]]);
+}
+function fmt(p){const s=p.state;if(!s.has_value)return '<span class="mute">-</span>';if(s.text!=null)return esc(s.text);if(s.value==null)return '<span class="warn">no data</span>';
+  const v=Math.abs(s.value)>=1000?s.value.toFixed(0):Math.abs(s.value)>=10?s.value.toFixed(1):s.value.toFixed(3).replace(/0+$/,"").replace(/\.$/,"");return esc(v+" "+(p.unit||""))}
+function pidStatus(p){if(!p.enabled)return '<span class="mute">disabled</span>';const s=p.state,g=p.stats;if(s.error&&!s.has_value)return `<span class="bad">${esc(s.error)}</span>`;
+  if(!s.has_value)return '<span class="mute">waiting</span>';return `<span class="ok">ok</span> <span class="mute">${dur(s.age_ms)} ago${g?` - ${g.ok} ok, ${g.timeouts} timeouts, ${g.negative} neg.`:""}</span>`}
+function renderPids(){
+  const f=filter.toLowerCase();const rows=pids.filter(p=>!f||(p.name+" "+p.id+" "+p.group).toLowerCase().includes(f));
+  $("#pidtbl tbody").innerHTML=rows.map(p=>`<tr class="${p.enabled?"":"off"}"><td><input type="checkbox" data-id="${esc(p.id)}" ${p.enabled?"checked":""}></td>
+   <td>${esc(p.name)}<div class="mute">${esc(p.group)} - ${esc(p.id)}</div></td><td class="num">${fmt(p)}</td>
+   <td class="mute">${esc(p.tx)} &rarr; ${esc(p.rx)}<br>${esc(p.service)} ${esc(p.pid)}</td><td class="num">${p.interval_s} s</td><td>${pidStatus(p)}</td></tr>`).join("")||'<tr><td colspan="6" class="mute">No PIDs configured. Add the Home Assistant integration or POST a configuration to /api/v1/config.</td></tr>';
+  $("#pidsum").textContent=pids.filter(p=>p.enabled).length+" enabled of "+pids.length;
+}
+async function refreshPids(){const r=await api("/pids");pids=r.pids;renderPids()}
+$("#pidtbl").addEventListener("change",async e=>{const id=e.target.dataset.id;if(!id)return;
+  try{await api("/pids/"+encodeURIComponent(id),{enabled:e.target.checked});toast("Saved")}catch(x){toast(x.message,1)}refreshPids()});
+$("#flt").oninput=e=>{filter=e.target.value;renderPids()};
+async function bulk(on){const set={};pids.filter(p=>!filter||(p.name+" "+p.id+" "+p.group).toLowerCase().includes(filter.toLowerCase())).forEach(p=>set[p.id]=on);
+  try{await api("/pids",{set});toast("Saved")}catch(x){toast(x.message,1)}refreshPids()}
+$("#selall").onclick=()=>bulk(true);$("#selnone").onclick=()=>bulk(false);
+
+async function refreshMqtt(){
+  const m=await api("/mqtt");if(!editingMqtt){$("#m-en").checked=m.enabled;$("#m-host").value=m.host;$("#m-port").value=m.port;$("#m-user").value=m.username;
+   $("#m-prefix").value=m.topic_prefix;$("#m-int").value=m.publish_interval_s;$("#m-ret").checked=m.retain_telemetry;$("#m-pwnote").textContent=m.password_set?"(a password is stored)":""}
+  $("#m-state").textContent=m.enabled?(m.connected?"connected":"not connected"):"disabled";
+  $("#m-topics").textContent=Object.entries(m.topics).map(([k,v])=>k.padEnd(13)+v).join("\n");
+}
+document.querySelectorAll("#t-mqtt input").forEach(i=>i.addEventListener("input",()=>editingMqtt=true));
+$("#m-save").onclick=async()=>{const b={enabled:$("#m-en").checked,host:$("#m-host").value.trim(),port:+$("#m-port").value,username:$("#m-user").value,
+  topic_prefix:$("#m-prefix").value.trim(),publish_interval_s:+$("#m-int").value,retain_telemetry:$("#m-ret").checked};
+  if($("#m-pw").value!=="")b.password=$("#m-pw").value;
+  try{await api("/mqtt",b);editingMqtt=false;$("#m-pw").value="";toast("MQTT settings saved");refreshMqtt()}catch(x){toast(x.message+(x.detail&&x.detail.errors?": "+x.detail.errors.map(e=>e.path+" "+e.message).join("; "):""),1)}};
+
+async function refreshDiag(){
+  const [d,s]=await Promise.all([api("/diagnostics"),api("/status")]);
+  kv("#d-sys",[["Uptime",dur(d.system.uptime_s*1000)],["Free heap",d.system.free_heap+" B"],["Min free heap",d.system.min_free_heap+" B"],["Last reset",esc(d.system.reset_reason)]]);
+  kv("#d-can",[["State",esc(d.can.state)],["Bit rate",d.can.bitrate],["Listen only",d.can.listen_only?"yes":"no"],["TEC / REC",d.can.tec+" / "+d.can.rec],["Bus errors",d.can.bus_errors],["RX dropped",d.can.rx_dropped],["TX failures",s.can.tx_failures]]);
+  kv("#d-store",[["Load status",esc(d.storage.load_status)],["Active slot",d.storage.active_slot],["Generation",d.storage.generation],["Damaged slot seen",d.storage.damaged?pill("yes","warn"):"no"],["Selection stored",d.storage.selection_persisted?"yes":"no"],["Last API error",esc(d.last_error||"-")]]);
+  $("#d-events").textContent=d.events.slice().reverse().map(e=>dur(e.age_ms).padStart(9)+" ago  "+e.text).join("\n")||"(no events)";
+}
+async function refresh(force){try{
+  if(tab==="status")await refreshStatus();else if(tab==="pids"){await refreshStatus();await refreshPids()}else if(tab==="mqtt"){await refreshStatus();await refreshMqtt()}else await refreshDiag();
+}catch(e){$("#hdrstate").innerHTML=pill("device unreachable","bad")}}
+refresh();setInterval(()=>{if(!document.hidden&&!document.activeElement.matches("input[type=text],input[type=number],input[type=password],input:not([type])"))refresh()},2500);
+</script>
+</body>
+</html>
